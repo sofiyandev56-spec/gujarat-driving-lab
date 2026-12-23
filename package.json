@@ -1,0 +1,17 @@
+{
+  "name": "gujarat-driving-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "smoke": "node smoke.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "three": "^0.181.2",
+    "vite": "^7.3.8"
+  }
+}
