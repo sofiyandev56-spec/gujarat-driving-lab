@@ -1,16 +1,20 @@
+import { instruction } from "./src/examiner.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { paths } from "./src/course.js";
 import { cars } from "./src/physics.js";
-import { tick, start, shift, target } from "./src/session.js";
+import { tick, start, shift } from "./src/session.js";
 for (let c of cars)
   test("Full route " + c.name, () => {
     let r = start(c, false),
       p = r.p;
+    const seen = new Set();
     function drive(line, rev = false) {
       shift(r, rev ? "R" : "D");
       let i = 0;
       for (let step = 0; step < 30000 && !r.done; step++) {
+        const cue = instruction(r);
+        seen.add(cue.number);
         let d = ({ x, z }) => Math.hypot(x - p.x * 15, z - p.z * 15);
         while (i < line.length - 1 && d(line[i]) < 29) i++;
         let { x, z } = line[i],
@@ -85,4 +89,5 @@ for (let c of cars)
     drive(d.slice(10));
     assert.equal(r.done, "PASS");
     assert.equal(r.completed.length, 4);
+    assert.equal(seen.size, instruction(r).total);
   });

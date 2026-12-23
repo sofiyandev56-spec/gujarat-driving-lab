@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cars } from "./src/physics.js";
+import { start, tick, fail } from "./src/session.js";
+import { poseAt, explain } from "./src/recap.js";
+test("a failed drive preserves exact contact and immutable playback endpoints", () => {
+  let r = start(cars[0], false);
+  for (let i = 0; i < 1800 && !r.done; i++) tick(r, { w: true, d: true });
+  assert.equal(r.reason, "boundary");
+  assert.match(explain(r).detail, /right/);
+  const last = poseAt(r.frames, r.time);
+  assert.equal(last.x, r.p.x);
+  assert.equal(last.time, r.time);
+  assert.equal(poseAt(r.frames, 0).z, 737 / 15);
+  let f = poseAt(r.frames, 0.05);
+  assert(f.z < r.frames[1].z && f.z > r.frames[2].z);
+  last.x = 0;
+  assert.notEqual(r.frames.at(-1).x, 0);
+  assert.equal(start(cars[0], false).frames.length, 1);
+});
+test("rollback evidence and early ending cannot be confused with a collision", () => {
+  let r = start(cars[1], true, 0);
+  for (let i = 0; i < 360; i++) tick(r, {});
+  assert.equal(r.reason, "rollback");
+  assert.equal(r.frames.at(-1).rollback, r.rollback);
+  assert.match(explain(r).detail, /30 cm/);
+  r = start(cars[1], false);
+  fail(r, "Session ended early");
+  assert.equal(r.reason, "ended");
+  assert.equal(r.frames.length, 1);
+});

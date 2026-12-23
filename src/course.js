@@ -94,19 +94,27 @@ export function clearance(x, z) {
   }
   return best / scale;
 }
-export function margin(p) {
+export function margin(p, contact) {
   let m = Infinity,
     { x, z, c, a } = p;
   for (let i = 0; i <= 6; i++)
     for (let d of [-c.w / 2, 0, c.w / 2]) {
       let f = (i * c.l) / 6 - c.rear;
-      m = Math.min(
-        m,
-        clearance(
-          scale * (x + Math.sin(a) * f + Math.cos(a) * d),
-          scale * (z - Math.cos(a) * f + Math.sin(a) * d),
-        ),
-      );
+      const px = x + Math.sin(a) * f + Math.cos(a) * d,
+        pz = z - Math.cos(a) * f + Math.sin(a) * d;
+      const separation = clearance(px * scale, pz * scale);
+      if (separation < m) {
+        m = separation;
+        if (contact)
+          Object.assign(contact, {
+            x: px,
+            z: pz,
+            part: [
+              i < 2 ? "rear" : i > 4 ? "front" : "middle",
+              d < 0 ? "left" : d > 0 ? "right" : "centre",
+            ].join(" "),
+          });
+      }
     }
   return m;
 }

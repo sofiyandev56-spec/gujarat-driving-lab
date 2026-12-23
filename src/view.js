@@ -1,3 +1,6 @@
+import { createPanorama } from "./panorama.js";
+import { driverEye } from "./vision.js";
+import { createCockpit } from "./interiors.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import skyUrl from "./sky.hdr?url";
 import { rearFeed, pathPoint } from "./vision.js";
@@ -10,6 +13,7 @@ const renderer = new T.WebGLRenderer({
   antialias: true,
   canvas: document.querySelector("canvas"),
 });
+const renderPanorama = createPanorama(renderer);
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(54, 1, 0.035, 300);
 export function resize(q = 1) {
@@ -788,11 +792,7 @@ function vehicle(c) {
   return models.get(c);
 }
 export function render(p, mode, look = { yaw: 0, pitch: 0 }) {
-  let fov = mode === "seat" ? Math.min(85, Math.max(72, 127 / cam.aspect)) : 54;
-  if (cam.fov !== fov) {
-    cam.fov = fov;
-    cam.updateProjectionMatrix();
-  }
+  let down = 0;
   let { x, z, a, c } = p;
   let { g, wheels, brakes, signals } = models.get(c) || vehicle(c);
   models.forEach((m) => (m.g.visible = m.g === g && mode !== "seat"));
@@ -810,24 +810,41 @@ export function render(p, mode, look = { yaw: 0, pitch: 0 }) {
   for (let b of brakes) b.material.emissive.setHex(p.brake ? 0xff1818 : 0);
   for (let [side, m] of signals)
     m.material.emissive.setHex(
-      p.signal === side && Date.now() % 900 < 450 ? 0xffaa00 : 0,
+      p.signal === side &&
+        (mode === "recap" ? p.time * 1000 : Date.now()) % 900 < 450
+        ? 0xffaa00
+        : 0,
     );
   let point = (r, h, f) =>
     new T.Vector3(r, h, -f).applyQuaternion(g.quaternion).add(g.position);
   if (cam.view?.enabled) cam.clearViewOffset();
   cam.up.set(0, 1, 0);
-  if (mode === "top") {
+  incident.visible = mode === "recap" && !!look.contact;
+  if (mode === "recap") {
+    const mid = c.l / 2 - c.rear;
+    cam.position.set(x + mid * Math.sin(a), Y + 11, z - mid * Math.cos(a));
+    cam.up.set(Math.sin(look.heading), 0, -Math.cos(look.heading));
+    cam.lookAt(cam.position.x, Y, cam.position.z);
+    if (incident.visible)
+      incident.position.set(look.contact.x, Y + 0.13, look.contact.z);
+  } else if (mode === "top") {
     cam.position.copy(point(0, 14, 3));
     cam.up.set(Math.sin(a), 0, -Math.cos(a));
     cam.lookAt(point(0, 0, 3));
   } else if (mode === "seat") {
     const behind = Math.max(0, -Math.cos(look.yaw));
+    const eye = driverEye(c, look.seat);
     cam.position.copy(
-      point(0.34 - 0.34 * behind, c.h - 0.31, 1 + 0.045 * behind),
+      point(
+        eye.right * (1 - behind),
+        c.h - 0.31 + eye.up,
+        1 - eye.back + behind * 0.102,
+      ),
     );
     cam.quaternion.copy(g.quaternion);
-    cam.rotateY(look.yaw + 0.106 * (1 - behind));
-    cam.rotateX(look.pitch - 0.137 * (1 - behind) - 0.037 * behind);
+    cam.rotateY(look.yaw);
+    cam.rotateX(look.pitch);
+    down = eye.down * (1 - behind) + behind * 0.035;
   } else if (mode === "preview") {
     cam.setViewOffset(
       innerWidth,
@@ -845,8 +862,16 @@ export function render(p, mode, look = { yaw: 0, pitch: 0 }) {
   }
   marker.children[0].scale.setScalar(mode === "seat" ? 0.6 : 1);
   interior.visible = mode === "seat";
-  if (interior.visible) cockpit(p, point, g);
-  renderer.render(scene, cam);
+  if (interior.visible) {
+    cockpit(p, point, g);
+    renderPanorama(
+      scene,
+      cam,
+      down,
+      sides,
+      look.large !== false && Math.abs(look.yaw) < 0.6,
+    );
+  } else renderer.render(scene, cam);
 }
 const interior = group(scene);
 const trim = 0x293342;
@@ -908,20 +933,20 @@ function rail(parent, a, b, r, material) {
   return bar;
 }
 function shell(c, dash) {
-  const side = c.w / 2 - 0.067,
+  const side = c.w / 2 - 0.043,
     rear = 1 + c.rear - (c.type === "Sedan" ? 0.68 : 0.15),
     sill = -0.216;
   const lip = c.type === "Sedan" ? 0.5 : 0.22;
   const top = rear - lip;
-  const lining = c.type === "Sedan" ? 0xaaa399 : 0x484c51;
+  const lining = c.type === "SUV" ? 0xd1d1ce : 0xcbbba0;
   box(
     dash,
     0,
     0.27,
-    (top - 0.42) / 2,
+    (top - 0.6) / 2,
     side * 2,
     0.099,
-    top + 0.42,
+    top + 0.6,
     lining,
     0.043,
   );
@@ -944,8 +969,8 @@ function shell(c, dash) {
     [
       [-side, sill, -0.96],
       [side, sill, -0.96],
-      [side, 0.23, -0.38],
-      [-side, 0.23, -0.38],
+      [side, 0.23, -0.61],
+      [-side, 0.23, -0.61],
     ],
     pane,
   );
@@ -962,8 +987,8 @@ function shell(c, dash) {
   for (let s of [-1, 1]) {
     let x = side * s;
     let corners = [
-      [x, -0.245, -0.96],
-      [x, 0.232, -0.38],
+      [x, -0.245, -1.1],
+      [x, 0.232, -0.61],
       [x, 0.225, top],
       [x, sill, rear],
     ];
@@ -972,8 +997,8 @@ function shell(c, dash) {
     rail(dash, corners[2], corners[3], 0.084, lining);
     rail(
       dash,
-      [x * 0.974, -0.25, -0.93],
-      [x * 0.974, 0.23, -0.36],
+      [x * 0.974, -0.25, -1.07],
+      [x * 0.974, 0.23, -0.585],
       0.012,
       seal,
     );
@@ -989,13 +1014,35 @@ function shell(c, dash) {
       [[x, sill, 0.225], [x, 0.23, 0.225], corners[2], corners[3]],
       pane,
     );
-    for (let z of [-0.35, 0.8]) {
+    for (let z of [-0.29, 0.8]) {
       box(dash, x, -0.524, z, 0.112, 0.62, 1.146, leather, 0.035);
       box(dash, x * 0.956, -0.232, z, 0.083, 0.039, 1.14, seal, 0.014);
       box(dash, x * 0.925, -0.283, z, 0.049, 0.012, 1.09, satin, 0.005);
       box(dash, x * 0.917, -0.326, z - 0.17, 0.06, 0.065, 0.221, black, 0.026);
       box(dash, x * 0.876, -0.319, z - 0.17, 0.026, 0.023, 0.149, satin, 0.009);
-      box(dash, x * 0.92, -0.48, z, 0.173, 0.076, 0.73, fabric, 0.032);
+      box(
+        dash,
+        x * 0.893,
+        -0.48,
+        z,
+        0.177,
+        0.081,
+        0.73,
+        c.type === "SUV" ? fabric : 0xbea684,
+        0.033,
+      );
+      box(dash, x * 0.89, -0.56, z - 0.01, 0.117, 0.172, 0.71, leather, 0.05);
+      box(
+        dash,
+        x * 0.899,
+        -0.394,
+        z - 0.2,
+        0.104,
+        0.21,
+        0.069,
+        leather,
+        0.033,
+      ).rotation.x = 0.51;
       box(dash, x * 0.835, -0.437, z - 0.16, 0.064, 0.012, 0.177, seal, 0.004);
       for (let i = 0; i < 4; i++)
         box(
@@ -1038,7 +1085,7 @@ function shell(c, dash) {
         0.06,
       );
     }
-    box(dash, s * 0.42, 0.218, -0.408, 0.42, 0.068, 0.039, lining, 0.017);
+    box(dash, s * 0.44, 0.233, -0.52, 0.39, 0.061, 0.039, lining, 0.017);
     rail(
       dash,
       [s * 0.122, -0.205, -0.962],
@@ -1060,16 +1107,16 @@ function shell(c, dash) {
     0.035,
   ).rotation.x = -0.07;
 }
-box(interior, 0, -0.486, -0.773, 1.68, 0.477, 0.53, leather, 0.087);
+
 box(interior, 0, -0.299, -0.74, 1.69, 0.079, 0.536, leather, 0.038);
 box(interior, 0, -0.242, -0.89, 1.51, 0.04, 0.15, seal, 0.019);
 box(interior, 0, -0.546, -0.22, 0.272, 0.17, 0.665, black, 0.047);
-rail(interior, [0.153, 0.235, -0.412], [0.153, 0.177, -0.568], 0.011, black);
+rail(interior, [0.12, 0.235, -0.54], [0.12, 0.192, -0.598], 0.011, black);
 for (let side of [-1, 1]) {
   rail(
     interior,
     [0.34 + side * 0.07, -0.248, -0.535],
-    [0.34 + side * 0.215, -0.212, -0.531],
+    [0.34 + side * 0.215, -0.212, -0.478],
     0.011,
     black,
   );
@@ -1077,7 +1124,7 @@ for (let side of [-1, 1]) {
     interior,
     0.34 + side * 0.203,
     -0.215,
-    -0.531,
+    -0.478,
     0.074,
     0.027,
     0.03,
@@ -1089,58 +1136,44 @@ for (let side of [-1, 1]) {
       interior,
       0.34 + side * (0.198 + 0.005 * i),
       -0.215,
-      -0.515,
+      -0.462,
       0.001,
       0.013,
       0.001,
       satin,
     );
 }
-let steering = group(interior, 0.34, -0.253, -0.465);
-mesh(steering, new T.TorusGeometry(0.174, 0.019, 24, 96), leather, 0, 0, 0);
-for (let s of [-1, 1]) {
-  mesh(
-    steering,
-    new T.TorusGeometry(0.16, 0.00135, 6, 48, 2.82),
-    satin,
-    0,
-    0,
-    0.011,
-  ).rotation.z = s > 0 ? 0.16 : Math.PI + 0.16;
-  box(steering, s * 0.155, 0.026, 0, 0.041, 0.056, 0.035, leather, 0.017);
-}
-for (let a of [0, Math.PI, Math.PI * 1.5])
-  box(
-    steering,
-    0.093 * Math.cos(a),
-    0.093 * Math.sin(a),
-    0,
-    0.165,
-    0.031,
-    0.034,
-    trim,
-  ).rotation.z = a;
-box(steering, 0, 0, 0, 0.124, 0.08, 0.046, black, 0.022);
-const dial = texture(768, 240, () => {});
-mesh(
-  interior,
-  new T.PlaneGeometry(0.268, 0.084),
-  new T.MeshBasicMaterial({ map: dial }),
-  0.34,
-  -0.19,
-  -0.619,
-);
+const steering = group(interior, 0.345, -0.231, -0.415);
+steering.rotation.order = "XYZ";
+steering.rotation.x = -0.048;
 let mirror = new T.WebGLRenderTarget(640, 160),
   rearCam = new T.PerspectiveCamera(22, 4, 0.1, 160);
-box(interior, 0.153, 0.155, -0.55, 0.246, 0.073, 0.036, black, 0.012);
+box(interior, 0.101, 0.15, -0.583, 0.246, 0.073, 0.036, black, 0.012);
 mesh(
   interior,
   new T.PlaneGeometry(0.226, 0.057),
   new T.MeshBasicMaterial({ map: mirror.texture, side: T.DoubleSide }),
-  0.153,
-  0.155,
-  -0.53,
+  0.101,
+  0.15,
+  -0.563,
 ).scale.x = -1;
+const incident = mesh(
+  scene,
+  new T.RingGeometry(0.2, 0.28, 40),
+  new T.MeshBasicMaterial({
+    color: 0xff2727,
+    side: T.DoubleSide,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  }),
+  0,
+  0,
+  0,
+);
+incident.rotation.x = -Math.PI / 2;
+incident.renderOrder = 60;
+incident.visible = false;
 const marker = group(scene);
 mesh(
   marker,
@@ -1167,25 +1200,33 @@ export function goal(coords) {
 }
 // Each side mirror uses a separate rear-facing camera just outside the body.
 const sides = [-1, 1].map((side) => {
-  let rt = new T.WebGLRenderTarget(320, 186);
-  let lens = new T.PerspectiveCamera(41, 192 / 112, 0.08, 100);
+  let rt = new T.WebGLRenderTarget(480, 244);
+  let lens = new T.PerspectiveCamera(37, 480 / 244, 0.28, 100);
   let holder = group(
     interior,
-    side < 0 ? -0.993 : 0.958,
-    -0.094,
-    side < 0 ? -0.527 : -0.751,
+    side < 0 ? -1.016 : 0.977,
+    -0.047,
+    side < 0 ? -0.693 : -0.775,
   );
   holder.rotation.y = -side * (side < 0 ? 0.995 : 0.61);
-  box(holder, -side * 0.094, -0.073, 0.001, 0.147, 0.04, 0.069, seal, 0.016);
-  box(holder, 0, 0, 0, 0.208, 0.126, 0.042, black, 0.016);
+  box(holder, -side * 0.076, -0.086, 0.001, 0.094, 0.03, 0.058, seal, 0.012);
+  rail(
+    interior,
+    [side * 0.791, -0.247, -0.678],
+    [side * 0.93, -0.121, side < 0 ? -0.647 : -0.73],
+    0.023,
+    seal,
+  );
+  box(holder, 0, 0, 0, 0.23, 0.149, 0.042, black, 0.016);
   mesh(
     holder,
-    new T.PlaneGeometry(0.185, 0.104),
+    new T.PlaneGeometry(0.215, 0.125),
     new T.MeshBasicMaterial({ map: rt.texture, side: T.DoubleSide }),
     0,
     0,
     0.023,
   ).scale.x = -1;
+
   return { rt, lens, side };
 });
 const backup = new T.WebGLRenderTarget(768, 384);
@@ -1275,12 +1316,14 @@ function cockpit(p, point, g) {
   rearCam.position.copy(point(0, p.c.h - 0.3, -p.c.rear));
   rearCam.lookAt(point(0, 0, -10));
   interior.visible = false;
+  g.visible = true;
   for (let { rt, lens, side } of sides) {
-    lens.position.copy(point(side * p.c.w * 0.55, 1, 1));
-    lens.lookAt(point(side * 2.2, 0.1, -5));
+    lens.position.copy(point(side * (p.c.w / 2 + 0.185), p.c.h * 0.7, 1.56));
+    lens.lookAt(point(side * 3.12, -0.235, -4.6));
     renderer.setRenderTarget(rt);
     renderer.render(scene, lens);
   }
+  g.visible = false;
   renderer.setRenderTarget(mirror);
   renderer.render(scene, rearCam);
   if (rearFeed(p.c, p.gear)) reversing(p, point, g);
@@ -1288,245 +1331,29 @@ function cockpit(p, point, g) {
   interior.visible = true;
 }
 const trims = new Map();
-function buildTrim(c) {
-  let dash = group(interior),
-    suv = c.type === "SUV",
-    sedan = c.type === "Sedan";
-  shell(c, dash);
-  let finish = sedan ? 0xb6a58d : suv ? 0x465767 : 0x84291e;
-  let metal = new T.MeshStandardMaterial({
-    color: 0xadb6c0,
-    envMap: studio,
-    metalness: 0.81,
-    roughness: 0.32,
-  });
-  box(dash, 0, -0.316, -0.532, 1.78, 0.165, 0.098, finish, 0.035);
-  box(dash, 0, -0.29, -0.476, 1.68, 0.007, 0.015, metal, 0.003);
-  box(dash, 0.34, -0.202, -0.692, 0.39, 0.166, 0.093, black, 0.042);
-  box(dash, 0.34, -0.148, -0.673, 0.385, 0.032, 0.127, trim, 0.015);
-  let center = suv ? -0.195 : sedan ? -0.2 : -0.195;
-  let width = suv ? 0.277 : sedan ? 0.26 : 0.207;
-  let screen = group(dash, -0.003, center + 0.011, -0.458);
-  screen.rotation.y = 0.39;
-  box(screen, 0, 0, 0, width + 0.019, 0.148, 0.046, black, 0.014);
-  let nav = texture(600, 304, (ctx) => {
-    ctx.fillStyle = "#101d29";
-    ctx.fillRect(0, 0, 600, 304);
-    ctx.font = "bold 30px Arial";
-    ctx.fillStyle = "#f1f7ff";
-    ctx.fillText(c.name, 27, 40);
-    ctx.strokeStyle = "#7f9eba";
-    ctx.lineWidth = 14;
-    ctx.lineJoin = "round";
-    for (let row of paths) {
-      ctx.beginPath();
-      for (let v of row) ctx.lineTo(v.x * 0.33 + 20, v.z * 0.29 + 45);
-      ctx.stroke();
-    }
-  });
-  const monitor = mesh(
-    screen,
-    new T.PlaneGeometry(width, 0.125),
-    new T.MeshBasicMaterial({ map: nav }),
-    0,
-    0,
-    0.024,
-  );
-  for (let x of [0.651, -0.58, 0.02]) {
-    let y = x === 0.02 ? center - 0.127 : -0.236;
-    let vent = group(dash, x, y, -0.465);
-    if (!suv && !sedan && x !== 0.02) {
-      mesh(vent, new T.TorusGeometry(0.049, 0.006, 8, 28), metal, 0, 0, 0);
-      mesh(vent, new T.CircleGeometry(0.048, 24), black, 0, 0, 0);
-    } else
-      box(vent, 0, 0, 0, x === 0.02 ? 0.24 : 0.156, 0.061, 0.025, black, 0.012);
-    for (let i = -2; i <= 2; i++)
-      box(
-        vent,
-        0,
-        i * 0.009,
-        0.014,
-        x === 0.02 ? 0.215 : sedan || suv ? 0.129 : 0.079,
-        0.003,
-        0.005,
-        trim,
-      );
-    box(vent, 0, 0, 0.02, 0.028, 0.007, 0.011, metal);
-  }
-  let wheelTrim = group(steering);
-  for (let s of [-1, 1]) {
-    box(wheelTrim, s * 0.099, 0, 0.014, 0.077, 0.045, 0.02, metal, 0.009);
-    box(wheelTrim, s * 0.099, 0.005, 0.024, 0.067, 0.036, 0.01, black, 0.004);
-    for (let j = -1; j <= 1; j++)
-      box(
-        wheelTrim,
-        s * 0.098,
-        j * 0.009 + 0.006,
-        0.031,
-        j ? 0.024 : 0.011,
-        0.002,
-        0.004,
-        white,
-      );
-    box(
-      wheelTrim,
-      s * 0.053,
-      -0.099,
-      0.002,
-      0.016,
-      0.149,
-      0.024,
-      metal,
-      0.007,
-    ).rotation.z = s * 0.35;
-  }
-  box(wheelTrim, 0, 0, 0.018, sedan ? 0.14 : 0.12, 0.092, 0.037, black, 0.017);
-  let emblem = mesh(
-    wheelTrim,
-    new T.TorusGeometry(0.018, 0.0025, 8, 24),
-    metal,
-    0,
-    0.008,
-    0.039,
-  );
-  emblem.scale.y = sedan ? 0.95 : 0.65;
-  for (let s of [-1, 1])
-    box(wheelTrim, s * 0.006, 0.008, 0.039, 0.0025, 0.017, 0.002, metal);
-  box(wheelTrim, 0, 0.008, 0.039, 0.013, 0.002, 0.002, metal);
-  // Recessed climate controls with illuminated scales and a metallic lip.
-  box(dash, 0.008, -0.398, -0.474, 0.296, 0.097, 0.071, leather, 0.02);
-  for (let i = -1; i <= 1; i++) {
-    const x = 0.012 + i * 0.083;
-    mesh(
-      dash,
-      new T.CylinderGeometry(0.032, 0.032, 0.024, 40),
-      metal,
-      x,
-      -0.391,
-      -0.43,
-    ).rotation.x = 1.57;
-    mesh(
-      dash,
-      new T.CylinderGeometry(0.028, 0.028, 0.026, 40),
-      seal,
-      x,
-      -0.391,
-      -0.427,
-    ).rotation.x = 1.57;
-    mesh(
-      dash,
-      new T.TorusGeometry(0.024, 0.0015, 6, 40, 4.5),
-      new T.MeshBasicMaterial({ color: i === 1 ? 0xff8765 : 0x8ad8ff }),
-      x,
-      -0.391,
-      -0.413,
-    ).rotation.z = -0.69;
-    box(dash, x, -0.374, -0.412, 0.002, 0.01, 0.002, white);
-  }
-  let controls = texture(512, 86, (ctx) => {
-    ctx.fillStyle = "#13161d";
-    ctx.fillRect(0, 0, 512, 86);
-    ctx.fillStyle = "#d6e3ed";
-    ctx.textAlign = "center";
-    ctx.font = "bold 25px Arial";
-    ["AUTO", "A/C", "SYNC", "OFF"].forEach((label, i) => {
-      ctx.fillText(label, 64 + i * 128, 51);
-      ctx.fillRect(128 * i, 12, 2, 60);
-    });
-    ctx.fillStyle = "#6cebdb";
-    ctx.fillRect(180, 9, 26, 6);
-  });
-  mesh(
-    dash,
-    new T.PlaneGeometry(0.213, 0.035),
-    new T.MeshBasicMaterial({ map: controls }),
-    0.018,
-    -0.455,
-    -0.434,
-  );
-  let selector = box(
-    dash,
-    0.04,
-    -0.436,
-    -0.302,
-    0.058,
-    0.093,
-    0.074,
-    black,
-    0.02,
-  );
-  box(dash, 0.04, -0.51, -0.304, 0.146, 0.055, 0.215, metal, 0.02);
-  let pin = mesh(
-    screen,
-    new T.CircleGeometry(0.0055, 24),
-    new T.MeshBasicMaterial({ color: 0xffc529 }),
-    0,
-    0,
-    0.025,
-  );
-  return { dash, wheelTrim, selector, monitor, nav, pin, width };
-}
 function instruments(p) {
-  if (!trims.has(p.c)) trims.set(p.c, buildTrim(p.c));
-  let { monitor, nav } = trims.get(p.c);
-  const reverse = rearFeed(p.c, p.gear);
-  let { pin, width } = trims.get(p.c);
-  pin.visible = !reverse;
-  pin.position.set(
-    ((p.x * scale * 0.33 + 20) / 600 - 0.5) * width,
-    (0.5 - (p.z * scale * 0.29 + 45) / 304) * 0.125,
-    0.025,
+  if (!trims.has(p.c)) {
+    const dash = group(interior);
+    shell(p.c, dash);
+    trims.set(
+      p.c,
+      createCockpit(p.c, {
+        dash,
+        steering,
+        mesh,
+        box,
+        group,
+        texture,
+        leather,
+        satin,
+        seal,
+        backup,
+        studio,
+      }),
+    );
+  }
+  trims.forEach(
+    ({ dash, wheel }, c) => (dash.visible = wheel.visible = c === p.c),
   );
-  monitor.material.map = reverse ? backup.texture : nav;
-  monitor.material.side = T.DoubleSide;
-  monitor.scale.x = reverse ? -1 : 1;
-  trims.forEach(({ dash, wheelTrim, selector }, c) => {
-    dash.visible = wheelTrim.visible = c === p.c;
-    selector.position.z = -0.355 + 0.028 * "PRND".indexOf(p.gear);
-  });
-  let ctx = dial.image.getContext("2d"),
-    speed = Math.abs(p.v) * 3.6;
-  ctx.fillStyle = "#06111e";
-  ctx.fillRect(0, 0, 768, 240);
-  ctx.textAlign = "center";
-  let accent =
-    p.c.type === "SUV"
-      ? "#57dbff"
-      : p.c.type === "Sedan"
-        ? "#b3daff"
-        : "#ff7543";
-  for (let x of [119, 649]) {
-    let ratio =
-      x === 119
-        ? speed / 80
-        : Math.min(1, 0.12 + p.pedal * 0.54 + speed * 0.005);
-    ctx.save();
-    ctx.translate(x, 121);
-    for (let i = 0; i <= 40; i++) {
-      ctx.save();
-      ctx.rotate(-2.4 + (4.8 * i) / 40);
-      ctx.fillStyle = i / 40 <= ratio ? accent : "#526274";
-      ctx.fillRect(-3, -102, 6, i % 5 ? 11 : 21);
-      ctx.restore();
-    }
-    ctx.rotate(-2.4 + 4.8 * ratio);
-    ctx.fillStyle = "#ff5636";
-    ctx.fillRect(-3, -83, 6, 94);
-    ctx.restore();
-    ctx.font = "20px Arial";
-    ctx.fillStyle = "white";
-    ctx.fillText(x === 119 ? "km/h" : "LOAD", x, 186);
-  }
-  ctx.font = "bold 96px Arial";
-  ctx.fillText(Math.round(speed), 355, 133);
-  ctx.font = "bold 52px Arial";
-  ctx.fillStyle = accent;
-  ctx.fillText(p.gear, 467, 125);
-  ctx.font = "26px Arial";
-  ctx.fillText("km/h", 355, 179);
-  if (p.signal && Date.now() % 900 < 450) {
-    ctx.fillStyle = "#62ff65";
-    ctx.fillText(p.signal > 0 ? "▶" : "◀", 384 + p.signal * 106, 56);
-  }
-  dial.needsUpdate = true;
+  trims.get(p.c).update(p);
 }

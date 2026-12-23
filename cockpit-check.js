@@ -24,9 +24,12 @@ try {
   for (let i = 0; i < 3; i++) {
     for (const b of ["cars", "car" + i, "modes", "exam"]) await click(b);
     await p.waitForSelector("[data-view=seat]");
+    assert.match(await p.innerText(".examLabel"), /01.*30/);
+    assert.match(await p.innerText("#guide"), /Drive straight/);
     await snap("front" + i);
     await p.keyboard.press("r");
     await p.waitForSelector("[data-reverse=" + (i === 2 ? "off" : "on") + "]");
+    await p.waitForSelector('#guide:text("select Drive")');
     await snap("reverse" + i);
     if (!i) {
       for (let b of ["z", "x", "b"]) {

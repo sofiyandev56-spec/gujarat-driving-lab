@@ -268,3 +268,172 @@ aside {
 .drive[data-view="seat"][data-look="rear"] .map {
   display: none;
 }
+.drive:not([data-view="seat"]) [data-id="seat"],
+.drive[data-adjust] > :not(.seatPanel) {
+  display: none;
+}
+.drive .seatPanel {
+  max-width: 280px;
+  margin: 0;
+  top: 12px;
+  right: 12px;
+  background: #071421f2;
+  cursor: default;
+}
+.seatPanel p {
+  font-size: 13px;
+  margin: 3px 0 16px;
+}
+.seatPanel label {
+  display: block;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.seatPanel input {
+  width: 100%;
+  accent-color: #ffca32;
+  display: block;
+  margin: 5px 0;
+  cursor: pointer;
+}
+.seatPanel output {
+  float: right;
+  color: #ffca32;
+}
+.seatPanel div {
+  display: flex;
+  gap: 9px;
+}
+.drive .seatPanel button {
+  padding: 5px 10px;
+  margin-bottom: 0;
+  text-align: center;
+}
+.why {
+  border-block: 1px solid #ffffff42;
+}
+.why summary {
+  color: #ffce4f;
+  font-size: 18px;
+  font-weight: bold;
+}
+.results .watch {
+  color: #ffcd44 !important;
+  font-weight: bold !important;
+}
+.recap {
+  background: linear-gradient(
+    #04112287,
+    transparent 24%,
+    transparent 70%,
+    #041122aa
+  );
+}
+.recap header {
+  height: auto;
+  padding: 15px 3vw;
+  background: #071625cc;
+}
+.recap header p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.recap .transport,
+.telemetry {
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 15px;
+  padding: 11px 20px;
+  background: #041422ed;
+  width: min(85%, 810px);
+}
+.recap .telemetry {
+  bottom: 21vh;
+  width: auto;
+  color: #ffcd44;
+  white-space: nowrap;
+}
+.recap input {
+  width: 100%;
+  accent-color: #ffcd44;
+  cursor: pointer;
+}
+.transport div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.transport output {
+  font: 15px monospace;
+  color: #e3edf5;
+}
+#play,
+#save {
+  color: #ffcd44;
+}
+.recap button:disabled {
+  opacity: 0.65;
+}
+.drive[data-view="seat"][data-large="true"][data-look="front"] aside {
+  left: 23.6vw;
+  max-width: 28vw;
+  top: 14px;
+}
+.drive[data-view="seat"][data-large="true"][data-look="front"] nav {
+  right: 23.6vw;
+  gap: 1px;
+  top: 14px;
+}
+.drive[data-view="seat"] nav button {
+  padding: 12px 9px;
+  font-size: clamp(11px, 1vw, 15px);
+}
+.drive[data-view="seat"] .lookhelp {
+  left: 1.3vw;
+  transform: none;
+  font-size: clamp(10px, 0.85vw, 14px);
+}
+.drive.exam aside {
+  padding: 12px 16px;
+  border-top: 2px solid #ffca32;
+  background: #081522f5;
+}
+.examLabel {
+  color: #ffce44;
+  font: bold 11px Arial;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.examLabel:empty {
+  display: none;
+}
+.drive.exam #guide {
+  line-height: 1.36;
+  font-size: clamp(13px, 1.04vw, 17px);
+  color: #f3f6fa;
+  margin-top: 6px;
+}
+.drive.exam aside strong {
+  font-size: 16px;
+}
+.drive.exam #timer {
+  font-variant-numeric: tabular-nums;
+  color: #b6c6d5;
+}
+.drive.exam aside {
+  max-width: 340px;
+}
+.drive.exam[data-view="seat"][data-large="true"][data-look="front"] aside {
+  max-width: min(30vw, 430px);
+}
+@media (max-width: 1060px) {
+  .drive.exam[data-view="seat"][data-large="true"][data-look="front"] aside {
+    max-width: 28vw;
+  }
+  .drive.exam nav button {
+    padding-inline: 6px;
+  }
+}

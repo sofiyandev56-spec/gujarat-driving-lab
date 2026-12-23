@@ -58,8 +58,11 @@ export const sections = [
 ];
 export function start(c, practice, index = 0) {
   let [x, z, a] = practice ? sections[index][1] : [1495, 737, 0];
+  const p = spawn(c, x / scale, z / scale, a);
   return {
-    p: spawn(c, x / scale, z / scale, a),
+    p,
+    frames: [{ ...p, time: 0, rollback: 0 }],
+    steps: 0,
     practice,
     i: index,
     j: 0,
@@ -79,12 +82,23 @@ export function log(r, type, severity = "info", result = "Recorded") {
     time: r.time,
     x: r.p.x,
     z: r.p.z,
-    section: sections[r.i][0],
+    section: r.entry ? "Entry straight" : sections[r.i][0],
     severity,
     result,
   });
 }
-export function fail(r, msg) {
+function capture(r) {
+  const frame = { ...r.p, time: r.time, rollback: r.rollback };
+  if (r.frames.at(-1).time === r.time) r.frames[r.frames.length - 1] = frame;
+  else r.frames.push(frame);
+}
+export function fail(r, msg, reason = "ended") {
+  capture(r);
+  r.reason = reason;
+  if (reason === "boundary") {
+    r.contact = {};
+    margin(r.p, r.contact);
+  }
   log(r, msg, "error", "Fail");
   r.done = "FAIL";
 }
@@ -104,6 +118,7 @@ export function shift(r, gear) {
 }
 export function tick(r, k, sens) {
   if (r.done) return;
+  r.steps++;
   let p = r.p,
     { a, x, z, c } = p;
   if (!r.time) log(r, "Start");
@@ -115,7 +130,7 @@ export function tick(r, k, sens) {
   r.edge = margin(p);
   if (r.edge < 0) {
     log(r, "Boundary crossing", "error", "Outside");
-    return fail(r, "Kerb collision • turn earlier or reduce speed");
+    return fail(r, "Kerb collision • turn earlier or reduce speed", "boundary");
   }
   if (r.i === 0 && grade > 0.03 && p.v < 0) {
     r.rollback -= p.v * dt;
@@ -123,8 +138,10 @@ export function tick(r, k, sens) {
       return fail(
         r,
         "Rollback • hold Space while applying throttle, then release",
+        "rollback",
       );
   }
+  if (r.steps % 4 === 0) capture(r);
   let [X, Z, action] = target(r),
     dx = X - scale * p.x,
     dz = Z - scale * p.z;

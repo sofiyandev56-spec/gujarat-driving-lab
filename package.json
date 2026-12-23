@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "smoke": "node smoke.js",
-    "cockpit": "node cockpit-check.js"
+    "cockpit": "node cockpit-check.js",
+    "recap": "node recap-check.js",
+    "mirrors": "node mirror-check.js"
   },
   "dependencies": {
     "playwright-core": "^1.66.1",

@@ -61,3 +61,27 @@ Select **R** while stopped. The Creta and City switch the dashboard from route m
 Run `npm run cockpit` alongside the local server to check all exam starts, switching, restarts, reverse selection, mouse and keyboard look controls, braking and steering. Set TEST_URL to test a hosted deployment.
 
 The daylight sky uses [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, licensed CC0. Visual models are custom approximations. Parking guides don't detect obstacles or predict front bumper swing.
+
+### Cabin calibration and controls
+
+The right-hand driving position is aligned on the steering column. An asymmetric Panini projection brings the passenger mirror into the driver’s field of view without shifting the forward vanishing point. The two top views show the same feeds as the exterior mirrors, including the near side of the car. Press **M** to hide or restore the enlarged mirrors. Choose **Seat** while in the cockpit to pause and preview changes to seat height, forward travel and viewing angle. The browser stores these offsets separately for each model.
+
+The starting eye points are estimates. Steering shapes, instrument graphics, control layouts and dashboard geometry are custom reconstructions informed by these references. They are not manufacturer CAD, calibrated optical measurements or reproductions of OEM software. Speed, gear, indicators, brake state and steering follow the simulated car. Tachometers estimate revs. Climate controls and secondary gauges are decorative.
+
+| Cabin reference | Details |
+| --- | --- |
+| [2024 Hyundai Creta SX(O)](https://www.hyundai.com/content/dam/hyundai/in/en/data/brochure/cretabrochure04.pdf) | Joined instrument and navigation screens, digital twin dials, flat-bottom wheel |
+| [2023 Honda City ZX CVT](https://www.hondacarindia.com/content/pdf/City-Brochure-Digital-12-June.pdf) | Twin-ring cluster, three-spoke wheel, tall vents, ivory and dark trim |
+| [2017 Hyundai Grand i10 Sportz AT](https://www.cartrade.com/news/2017-hyundai-grand-i10-variants-explained-133616.html) | Sportz-family dashboard, round vents, central speedometer. Equipment varied between Sportz and Sportz (O). This simulator reserves the reversing feed for the City and Creta. |
+
+The [Parking Practice driver view](https://parkingpractice.com/parallel-parking/) informed the low wheel framing and enlarged side views.
+
+### Exam instructions and failure review
+
+The text-only examiner follows all 30 simulator targets from entry through exit. Instructions update on gate completion and gear changes. They are original directions for this course. Practice mode retains its correction prompts.
+
+After a failed attempt, expand **Why did I fail?** for the event, measured evidence and correction. **Watch top-view recap** opens the last 12 seconds, or the whole run if shorter. Scrub through the full run, slow playback or jump to the failure. The red ring marks the sampled point outside the track at a kerb crossing. Stop or replay with Space and return with Escape. Supported browsers can export the closing segment as a silent WebM, including a short hold on the final frame. Save before leaving the results or restarting. Poses are sampled locally at 30 Hz plus the exact failing physics tick, with no camera recording or remote storage.
+
+![Kerb crossing review](recap.jpg)
+
+Use npm run mirrors and npm run recap with the production preview at port 4173 or set TEST_URL. These Chrome checks capture multiple viewport sizes and exercise seat adjustment, failure, replay and WebM decoding. The tests in replay.test.js also verify that all examiner targets can be reached by each car.

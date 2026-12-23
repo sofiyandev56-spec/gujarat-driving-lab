@@ -17,6 +17,7 @@ export function viewControl(surface) {
     if (
       e.button !== 0 ||
       !surface.matches('.drive[data-view="seat"]') ||
+      surface.dataset.adjust ||
       e.target.closest("button")
     )
       return;
@@ -56,4 +57,21 @@ export function pathPoint(p, d, side) {
       (Math.abs(k) < 1e-6 ? 0 : (1 - Math.cos(theta)) / k),
     Math.abs(k) < 1e-6 ? d : Math.sin(theta) / k - offset * Math.sin(theta),
   ];
+}
+
+// Baselines are modelling estimates in metres. The seat sliders are offsets
+// from the midpoint of each driver's adjustment range, saved by model.
+const seats = {
+  SUV: { up: 0.035, back: 0.077, tilt: 4 },
+  Sedan: { up: 0.023, back: 0.1, tilt: 4 },
+  Hatchback: { up: 0.018, back: 0.068, tilt: 4 },
+};
+export function driverEye(c, offset = {}) {
+  const s = seats[c.type];
+  return {
+    right: 0.345,
+    up: s.up + (offset.height || 0) * 0.01,
+    back: s.back - (offset.travel || 0) * 0.01,
+    down: ((s.tilt + (offset.angle || 0)) * Math.PI) / 180,
+  };
 }
