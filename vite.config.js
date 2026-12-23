@@ -4,7 +4,7 @@ import { paths } from "./src/course.js";
 
 // The public address. Change it here if the site moves to its own domain.
 const site = "https://gujarat-driving-lab.vercel.app";
-const pages = ["/", "/guide/"];
+const pages = ["/", "/guide/", "/gu/"];
 
 const line = (row) =>
   row
@@ -23,12 +23,23 @@ const track =
   stop(3, 470, 405) +
   stop(4, 915, 480) +
   `<g fill="#d8e1ea" font-size="48"><text x="1495" y="872" text-anchor="middle">Start</text><text x="1223" y="872" text-anchor="middle">Exit</text></g></svg>`;
+const trackGu = track
+  .replace(
+    /aria-label="[^"]*"/,
+    'aria-label="પ્રેક્ટિસ ટ્રેકનો નકશો: ઢાળ (1), પાર્કિંગ (2), અંગ્રેજી 8 (3) અને રિવર્સ S (4)."',
+  )
+  .replace(">Start<", ">શરૂ<")
+  .replace(">Exit<", ">અંત<");
 
 export default defineConfig({
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
-      input: [resolve("index.html"), resolve("guide/index.html")],
+      input: [
+        resolve("index.html"),
+        resolve("guide/index.html"),
+        resolve("gu/index.html"),
+      ],
     },
   },
   plugins: [
@@ -37,7 +48,10 @@ export default defineConfig({
       transformIndexHtml: {
         order: "pre",
         handler: (html) =>
-          html.replaceAll("__SITE__", site).replaceAll("<!--track-->", track),
+          html
+            .replaceAll("__SITE__", site)
+            .replaceAll("<!--track-->", track)
+            .replaceAll("<!--track-gu-->", trackGu),
       },
       generateBundle() {
         this.emitFile({

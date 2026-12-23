@@ -591,6 +591,10 @@ dt {
 .reading > header {
   height: 72px;
 }
+.reading > header [hreflang] {
+  margin: 0 clamp(14px, 4vw, 28px) 0 auto;
+  padding-left: 14px;
+}
 .reading .brand {
   display: flex;
   align-items: center;
@@ -608,6 +612,11 @@ dt {
   letter-spacing: -0.035em;
   margin: 0 0 20px;
   text-wrap: balance;
+}
+/* Tight tracking breaks Gujarati letterforms, and its vowel signs need height. */
+:lang(gu) :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 .reading .lead {
   font-size: 20px;
