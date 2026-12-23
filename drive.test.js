@@ -68,3 +68,18 @@ test("uncontrolled rollback fails an incline", () => {
   assert.equal(r.done, "FAIL");
   assert(r.rollback > 0.3);
 });
+test("stopping with the bumper at the stripe passes the hill stop", () => {
+  for (const c of cars) {
+    const r = start(c, true);
+    r.j = 1;
+    r.p.x = 984 / 15 + c.l - c.rear;
+    for (let i = 0; i < 80; i++) tick(r, { s: true });
+    assert.equal(r.j, 2, c.name);
+  }
+});
+test("driving past the hill stop ends the run instead of trapping it", () => {
+  const r = start(cars[0], true);
+  for (let i = 0; i < 6000 && !r.done; i++) tick(r, { w: Math.abs(r.p.v) < 2 });
+  assert.equal(r.done, "FAIL");
+  assert.equal(r.reason, "missed");
+});

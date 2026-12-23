@@ -1,10 +1,11 @@
 import { instruction } from "./examiner.js";
 import { openRecap, explain } from "./recap.js";
 import { initialCamera, viewControl, rearFeed } from "./vision.js";
+import { isTouch, wording, padMarkup, mountPad } from "./touch.js";
 import clip from "./horn.wav";
 const horn = new Audio(clip);
 document.body.append(horn);
-horn.preload = "auto";
+horn.preload = "none";
 import { cars, dt } from "./physics.js";
 import {
   start,
@@ -19,6 +20,23 @@ import {
 import { render, resize, goal } from "./view.js";
 import { paths } from "./course.js";
 const main = document.querySelector("main");
+// The home screen is written once, in index.html, so it shows before any script.
+const homeView = main.innerHTML;
+const touch = isTouch();
+const say = touch ? wording : (text) => text;
+// Storage throws when the visitor blocks site data. Records are optional.
+const store = {
+  get(name) {
+    try {
+      return localStorage[name];
+    } catch {}
+  },
+  set(name, value) {
+    try {
+      localStorage[name] = value;
+    } catch {}
+  },
+};
 let recap;
 let car = cars[0],
   page,
@@ -32,7 +50,11 @@ let car = cars[0],
   q = 1,
   prev,
   acc = 0,
-  dirty = true;
+  dirty = true,
+  hold = false,
+  syncPad;
+// A latched handbrake survives pauses. Every other control starts released.
+const rest = () => ({ space: hold });
 const icon = (d) =>
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
   d +
@@ -53,8 +75,8 @@ const header =
   "<header>" +
   btn("home", logo + "Drive<span>Lab</span>", "brand") +
   "<nav>" +
-  btn("help", book + "Driving guide") +
-  btn("settings", settings + "Settings") +
+  btn("help", book + "<span>Controls</span>") +
+  btn("settings", settings + "<span>Settings</span>") +
   "</nav></header>";
 const time = (n) =>
   String(Math.floor(n / 60)).padStart(2, 0) +
@@ -85,14 +107,14 @@ const controls = [
 function readSeat() {
   let saved;
   try {
-    saved = JSON.parse(localStorage[seatKey()] || "{}");
+    saved = JSON.parse(store.get(seatKey()) || "{}");
   } catch {}
   seat = {};
   for (let [id, , min, max] of controls)
     seat[id] = Math.max(min, Math.min(max, Number(saved?.[id]) || 0));
 }
 function adjust() {
-  k = {};
+  k = rest();
   gaze.reset();
   adjusting = true;
   main.dataset.adjust = "true";
@@ -135,20 +157,36 @@ function adjust() {
   main.append(panel);
 }
 function closeSeat() {
-  localStorage[seatKey()] = JSON.stringify(seat);
+  store.set(seatKey(), JSON.stringify(seat));
   main.querySelector(".seatPanel")?.remove();
   adjusting = false;
   delete main.dataset.adjust;
-  k = {};
+  k = rest();
   acc = 0;
 }
+const cameraLabel = () =>
+  (touch ? "" : "C · ") + (camera === "top" ? "Cockpit" : "Overhead");
+// One history entry covers the whole session, so Back leaves the drive and not
+// the site.
+function remember(name) {
+  const inside = history.state?.app;
+  if (name === "home" ? inside : !inside)
+    name === "home" ? history.back() : history.pushState({ app: true }, "");
+}
+window.onpopstate = (e) => {
+  if (e.state?.app || page === "home") return;
+  if (recap) recap.leave();
+  else screen(page === "drive" ? "pause" : "home");
+};
 function screen(name) {
   if (adjusting) closeSeat();
   gaze.reset();
   delete main.dataset.view;
   delete main.dataset.reverse;
   page = name;
-  k = {};
+  document.body.dataset.page = name;
+  remember(name);
+  k = rest();
   dirty = true;
   acc = 0;
   goal(null);
@@ -158,11 +196,7 @@ function screen(name) {
     parent = "home";
   if (name === "home") {
     main.className = "home";
-    main.innerHTML =
-      header +
-      "<article><small>GUJARAT RTO · GJ-18</small><h1>Driving<br><em>Simulator</em></h1><p>Unofficial four-wheeler practice for Gandhinagar.<br>Track dimensions and scoring are approximate.</p>" +
-      btn("cars", "Start driving" + arrow, "primary") +
-      "</article><footer><b>03</b> Vehicles <i></i><b>04</b> Manoeuvres <i></i><b>02</b> Camera views</footer>";
+    if (main.innerHTML !== homeView) main.innerHTML = homeView;
     return;
   }
   if (name === "drive") {
@@ -173,11 +207,21 @@ function screen(name) {
       sections[r.i][0] +
       '</strong> · <span id="timer"></span></div><div id="guide" role="status" aria-live="polite"></div></aside><nav>' +
       btn("seat", "Seat") +
-      btn("camera", "C · " + (camera === "top" ? "Cockpit" : "Overhead")) +
-      btn("pause", "Ⅱ &nbsp; Esc") +
+      btn("camera", cameraLabel()) +
+      btn("pause", touch ? "Pause" : "Ⅱ &nbsp; Esc") +
       '</nav><div id="meter"></div>' +
       map +
-      '<div class="keys">W / S &nbsp; Pedals　 A / D &nbsp; Steer　 R / F &nbsp; Reverse / Drive　 Space &nbsp; Hold</div><div class="lookhelp">Drag to look　 Z / X　Sides　 B　Rear　 M　Mirrors</div>';
+      '<div class="keys">W / S &nbsp; Pedals　 A / D &nbsp; Steer　 R / F &nbsp; Reverse / Drive　 Space &nbsp; Hold</div><div class="lookhelp">Drag to look　 Z / X　Sides　 B　Rear　 M　Mirrors</div>' +
+      (touch
+        ? padMarkup +
+          '<div class="turn">Turn your phone sideways for a wider view</div>'
+        : "");
+    if (touch)
+      syncPad = mountPad(main, {
+        set: (name, value) => (k[name] = value),
+        press,
+        toggleHold: () => (k.space = hold = !hold),
+      });
     return;
   }
   if (name === "cars") {
@@ -231,8 +275,8 @@ function screen(name) {
             "　" +
             n +
             "</strong><br>" +
-            (localStorage[key(i)]
-              ? "Best pass　" + time(+localStorage[key(i)])
+            (store.get(key(i))
+              ? "Best pass　" + time(+store.get(key(i)))
               : "No recorded pass"),
         ),
       )
@@ -249,9 +293,13 @@ function screen(name) {
   }
   if (name === "help") {
     parent = back;
-    title = "Driving guide";
+    title = "Controls";
     body =
-      "<p>In Exam, follow the examiner’s directions. The counter advances as you reach each checkpoint. The gold marker is the target and the blue dot is your car. Stop uphill, reverse into the bay, drive the eight and back through the S before exiting.</p><p>W / ↑　Accelerate　 S / ↓　Brake<br>A / D or ← / →　Steer<br>P / R / N / F　Park / Reverse / Neutral / Drive<br>Space　Hold handbrake<br>Q / E　Toggle left / right indicator<br>H　Horn　 C　Camera　 Esc　Pause<br>M toggles enlarged mirrors. Seat adjusts height, reach and view angle. Hold Z / X for left / right, B for rear or drag to look around. Release to face forward.</p><p>Exams start in the cockpit. R activates the Creta and City reversing display. Use the mirrors and rear glass in the Grand i10.</p><p>Stop to shift. Touching the kerb or rolling back over 30 cm ends the run.</p>";
+      "<p>In Exam, follow the examiner’s directions. The counter advances as you reach each checkpoint. The gold marker is the target and the blue dot is your car. Stop uphill, reverse into the bay, drive the eight and back through the S before exiting.</p>" +
+      (touch
+        ? "<p>Drag the wheel to steer. It straightens when you let go.<br>Hold Go or Brake.<br>Tap P, R, N or D once you have stopped.<br>Tap Handbrake to set it and again to release it.<br>Drag the view to look around in the cockpit.</p><p>Turn your phone sideways for the cockpit view.</p>"
+        : "<p>W / ↑　Accelerate　 S / ↓　Brake<br>A / D or ← / →　Steer<br>P / R / N / F　Park / Reverse / Neutral / Drive<br>Space　Hold handbrake<br>Q / E　Toggle left / right indicator<br>H　Horn　 C　Camera　 Esc　Pause<br>M toggles enlarged mirrors. Seat adjusts height, reach and view angle. Hold Z / X for left / right, B for rear or drag to look around. Release to face forward.</p>") +
+      "<p>Exams start in the cockpit. R activates the Creta and City reversing display. Use the mirrors and rear glass in the Grand i10.</p><p>Stop to shift. Touching the kerb, missing the hill stop or rolling back over 30 cm ends the run.</p><p><a href='/guide/'>Read the full RTO test track guide</a></p>";
   }
   if (name === "settings") {
     parent = back;
@@ -334,7 +382,7 @@ function screen(name) {
         "<br>" +
         why.detail +
         "</p><p>" +
-        why.tip +
+        say(why.tip) +
         "</p></details>" +
         (r.time > 0
           ? btn("recap", "▶　Watch top-view recap", "watch")
@@ -356,16 +404,17 @@ function screen(name) {
     "</section>";
 }
 function run() {
+  hold = false;
   readSeat();
   camera = initialCamera(practice, camera);
   r = start(car, practice, index);
   screen("drive");
 }
-main.onclick = (e) => {
+document.onclick = (e) => {
   let id = e.target.closest("button")?.dataset.id;
   if (!id) return;
   if (id === "recap") {
-    page = "recap";
+    page = document.body.dataset.page = "recap";
     goal(null);
     recap = openRecap(main, r, render, () => {
       recap = null;
@@ -424,7 +473,16 @@ function input(e) {
       ArrowLeft: "a",
       ArrowRight: "d",
       " ": "space",
-    }[e.key] || e.key.toLowerCase();
+    }[e.key] ||
+    // Gujarati, Hindi and other layouts send their own letters, so fall back to
+    // the position of the key.
+    (/^[a-z]$/i.test(e.key) || !/^Key[A-Z]$/.test(e.code)
+      ? e.key
+      : e.code[3]
+    ).toLowerCase();
+  // macOS never reports the release of a key pressed with Cmd.
+  if (e.key === "Meta") k = rest();
+  if (e.type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
   if (recap) {
     if (e.type === "keydown" && !e.repeat) {
       if (b === "escape") recap.leave();
@@ -445,7 +503,9 @@ function input(e) {
   if (b === "space" || e.key.startsWith("Arrow")) e.preventDefault();
   if (e.repeat) return;
   k[b] = e.type === "keydown";
-  if (!k[b]) return;
+  if (k[b]) press(b);
+}
+function press(b) {
   if (b === "h") {
     log(r, "Horn");
     horn.currentTime = 0;
@@ -459,8 +519,7 @@ function input(e) {
   if (b === "escape") screen("pause");
   if (b === "c") {
     camera = camera === "top" ? "seat" : "top";
-    document.querySelector("[data-id=camera]").innerText =
-      "C · " + (camera === "top" ? "Cockpit" : "Overhead");
+    document.querySelector("[data-id=camera]").innerText = cameraLabel();
   }
   if (["r", "f", "n", "p"].includes(b))
     shift(r, b === "f" ? "D" : b.toUpperCase());
@@ -507,9 +566,9 @@ function frame(now) {
   }
   if (r.done) {
     if (practice && r.done === "PASS")
-      localStorage[key(index)] = Math.min(
-        r.time,
-        +localStorage[key(index)] || Infinity,
+      store.set(
+        key(index),
+        Math.min(r.time, +store.get(key(index)) || Infinity),
       );
     return screen("results");
   }
@@ -561,12 +620,12 @@ function frame(now) {
   set(
     "#guide",
     !practice
-      ? examiner.text
+      ? say(examiner.text)
       : !r.started
-        ? "Press W to begin • S brakes"
+        ? say("Press W to begin • S brakes")
         : r.horn > r.time
           ? "Horn"
-          : guidance(r),
+          : say(guidance(r)),
   );
   set(
     "#meter",
@@ -576,6 +635,7 @@ function frame(now) {
       p.gear +
       (p.signal > 0 ? "  ▶" : ""),
   );
+  if (touch) syncPad(p, hold);
   for (let [id, x, z] of [
     ["pin", p.x * 15, p.z * 15],
     ["goal", ...t],
@@ -585,5 +645,11 @@ function frame(now) {
       .setAttribute("transform", "translate(" + x + " " + z + ")");
 }
 resize();
-screen("home");
+// The guide links straight to an exercise, for example /#reverse-s.
+const direct = ["hill-start", "parallel-parking", "english-8", "reverse-s"];
+index = Math.max(0, direct.indexOf(location.hash.slice(1)));
+if (direct.includes(location.hash.slice(1))) {
+  history.replaceState(null, "", location.pathname);
+  run();
+} else screen("home");
 requestAnimationFrame(frame);

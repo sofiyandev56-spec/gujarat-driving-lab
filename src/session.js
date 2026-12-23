@@ -102,6 +102,20 @@ export function fail(r, msg, reason = "ended") {
   log(r, msg, "error", "Fail");
   r.done = "FAIL";
 }
+// The stripe is on the road, so a driver naturally stops with the bumper at it.
+// Accept that as well as a stop with the rear axle over the marker.
+export function atHillStop(r) {
+  const { x, z, a, c } = r.p,
+    [X, Z] = target(r),
+    nose = c.l - c.rear;
+  return (
+    Math.hypot(X - x * scale, Z - z * scale) < 37 ||
+    Math.hypot(
+      X - (x + Math.sin(a) * nose) * scale,
+      Z - (z - Math.cos(a) * nose) * scale,
+    ) < 24
+  );
+}
 export function target(r) {
   return r.entry ? [1495, 280] : sections[r.i][2][r.j];
 }
@@ -145,7 +159,10 @@ export function tick(r, k, sens) {
   let [X, Z, action] = target(r),
     dx = X - scale * p.x,
     dz = Z - scale * p.z;
-  let near = Math.hypot(dx, dz) < (action === "hill" ? 37 : 54);
+  // Rolling back to a missed stop would fail as rollback, so end the run here.
+  if (action === "hill" && dx * Math.sin(p.a) - dz * Math.cos(p.a) < -45)
+    return fail(r, "Hill stop missed", "missed");
+  let near = action === "hill" ? atHillStop(r) : Math.hypot(dx, dz) < 54;
   let stopped = Math.abs(p.v) < 0.05;
   if (action === "park") {
     let angle = (Math.acos(Math.min(1, -Math.cos(p.a))) * 180) / Math.PI;

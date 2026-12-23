@@ -32,6 +32,12 @@ export function explain(r) {
       " cm.";
     tip =
       "Hold Space while stopped. Select Drive with F, build throttle with W, then release Space.";
+  } else if (r.reason === "missed") {
+    title = "Hill stop missed";
+    detail =
+      "You drove past the yellow stripe on the slope without coming to a complete stop.";
+    tip =
+      "Slow down as the slope begins. Stop with your front bumper at the stripe, hold still, then move off without rolling back.";
   } else {
     title = "Attempt ended early";
     detail =

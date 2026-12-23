@@ -1,4 +1,4 @@
-import { sections, target } from "./session.js";
+import { sections, target, atHillStop } from "./session.js";
 import { scale } from "./course.js";
 
 // Rows follow the physical gates in sections. The first segment precedes the hill.
@@ -74,7 +74,7 @@ export function instruction(r) {
   if (action === "park" && p.gear === "R")
     text =
       "Reverse into the bay. Straighten alongside the kerb and stop inside the lines.";
-  if (action === "hill" && distance < 2.45)
+  if (action === "hill" && atHillStop(r))
     text = "Stop here. Hold the brake until instructed to move off.";
   if (action === "shift" && distance < 3.6)
     text = "Stop here and select reverse (R) to begin the S.";

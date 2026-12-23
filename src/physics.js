@@ -83,7 +83,9 @@ export function wheel(p, side) {
 }
 export function move(p, k, grade = 0, sensitivity = 1) {
   let { v, c, gear } = p;
-  let aim = ((+!!k.d - +!!k.a) * c.max) / (1 + 0.016 * v * v);
+  // Touch steering supplies k.turn from -1 to 1. Keys are full lock or nothing.
+  let turn = k.turn || +!!k.d - +!!k.a;
+  let aim = (turn * c.max) / (1 + 0.016 * v * v);
   p.s +=
     Math.max(-1, Math.min(1, (aim - p.s) * 6)) * dt * c.response * sensitivity;
   p.pedal += (Number(!!k.w) - p.pedal) * dt * 6;

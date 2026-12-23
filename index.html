@@ -1,10 +1,127 @@
 <!doctype html>
-<html lang="en">
-  <meta charset="utf-8" /><title>DriveLab • Gujarat RTO Simulator</title
-  ><link rel="stylesheet" href="/style.css" />
-  <body>
-    <canvas></canvas>
-    <main></main>
-    <script type="module" src="/src/main.js"></script>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RTO Driving Test Simulator: Free Online Car Practice</title>
+    <meta name="description" content="Practise the RTO car driving test online, free. Drive a 3D Gujarat-style test track with hill start, parallel parking, the 8 and reverse S on phone or computer." />
+    <link rel="canonical" href="__SITE__/" />
+    <meta name="theme-color" content="#071323" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DriveLab" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="__SITE__/" />
+    <meta property="og:title" content="RTO Driving Test Simulator" />
+    <meta property="og:description" content="Free, unofficial practice for the four-wheeler driving test in Gujarat. Works in the browser." />
+    <meta property="og:image" content="__SITE__/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="View from the driver's seat on the simulator's practice track" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "__SITE__/#website",
+            "url": "__SITE__/",
+            "name": "DriveLab",
+            "alternateName": "DriveLab RTO Driving Test Simulator",
+            "inLanguage": "en-IN"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "__SITE__/#app",
+            "url": "__SITE__/",
+            "name": "DriveLab RTO Driving Test Simulator",
+            "description": "Unofficial browser simulator for practising the four-wheeler driving test track used in Gujarat.",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript and WebGL 2",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+            "image": "__SITE__/og.jpg",
+            "inLanguage": "en-IN"
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/src/boot.js"></script>
+  </head>
+  <body data-page="home">
+    <canvas aria-hidden="true"></canvas>
+    <main class="home">
+      <header>
+        <button data-id="home" class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 11Q12 7 22 11M3 12Q10 12 11 22M21 12Q14 12 13 22" /><circle cx="12" cy="13" r="1" /></svg>Drive<span>Lab</span></button>
+        <nav>
+          <button data-id="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 4Q8 3 12 6Q16 3 22 4V20Q16 19 12 21Q8 19 2 20ZM12 6V21" /></svg><span>Controls</span></button>
+          <button data-id="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6H7M11 6H21M3 17H13M17 17H21" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="17" r="2" /></svg><span>Settings</span></button>
+        </nav>
+      </header>
+      <article>
+        <small>GUJARAT RTO · GJ-18</small>
+        <h1>RTO Driving Test <em>Simulator</em></h1>
+        <p>Practise the four-wheeler test track free in your browser. <br />Unofficial. Track dimensions and scoring are approximate.</p>
+        <button data-id="cars" class="primary">Start driving<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 12H21M14 5L21 12L14 19" /></svg></button>
+        <p id="status" role="alert" hidden></p>
+      </article>
+      <footer><b>3</b> Vehicles <i></i><b>4</b> Manoeuvres <i></i><b>2</b> Camera views</footer>
+    </main>
+    <div id="info">
+      <div class="page">
+        <section>
+          <h2>Drive the whole test track before test day</h2>
+          <p>The Gujarat transport department lists four exercises for the car test on its automated tracks: parallel parking, gradient, English 8 and reverse S. DriveLab puts all four on one track, based on a diagram of the Gandhinagar (GJ-18) course.</p>
+          <!--track-->
+          <ol class="tests">
+            <li><h3>Hill start</h3><p>Stop on the slope at the yellow stripe, then move off without rolling back.</p></li>
+            <li><h3>Parallel parking</h3><p>Pass the bay, reverse in, straighten up and pull out again.</p></li>
+            <li><h3>English 8</h3><p>Steer around both loops of the 8 without touching the kerb.</p></li>
+            <li><h3>Reverse S</h3><p>Back the car through an S-shaped lane using the mirrors.</p></li>
+          </ol>
+          <p><a href="/guide/">Read how to handle each exercise in the RTO test track guide</a></p>
+        </section>
+        <section>
+          <h2>Find out why you failed</h2>
+          <p>Touch the kerb and the run ends. You then get the reason, the part of the car that crossed the line, and a top-view replay of your last 12 seconds.</p>
+          <img src="/replay.webp" width="1280" height="720" loading="lazy" alt="Top-view replay of a failed run, with a red ring marking where the car crossed the kerb" />
+          <p>That matters because the real test is strict. In August 2026 <a href="https://deshgujarat.com/2026/08/05/fail-rates-surge-at-ahmedabad-and-gandhinagar-rtos-following-ai-driving-track-implementation/">DeshGujarat reported</a> that 94% of four-wheeler applicants were failing on the new AI-monitored tracks at four RTOs in Ahmedabad and Gandhinagar, up from 55% on the older sensor tracks.</p>
+        </section>
+        <section>
+          <h2>Two ways to practise</h2>
+          <dl>
+            <dt>Practice</dt>
+            <dd>Repeat one exercise with live coaching. Your best passing time is saved on your device.</dd>
+            <dt>Exam</dt>
+            <dd>Drive the full course from entry to exit, following an on-screen examiner through 30 checkpoints.</dd>
+          </dl>
+          <p>Choose a Hyundai Creta, Honda City or Grand i10. Each has its own size, turning circle and cabin, so you can pick the one closest to your test car.</p>
+        </section>
+        <section>
+          <h2>Questions</h2>
+          <h3>Is this an official RTO test?</h3>
+          <p>No. DriveLab is an independent, non-profit practice tool with no link to any RTO or car maker. A pass here is not a prediction of your result.</p>
+          <h3>Is it free?</h3>
+          <p>Yes. There is no sign-up and nothing to install.</p>
+          <h3>Does it work on a phone?</h3>
+          <p>Yes, in a current browser. You steer with an on-screen wheel and hold the pedals. Turn the phone sideways for the driver's view. On a computer, use the keyboard.</p>
+          <h3>Can I practise with a manual car?</h3>
+          <p>Not yet. All three cars are automatic, so clutch control on the slope needs real practice.</p>
+          <h3>Does it help outside Gujarat?</h3>
+          <p>The manoeuvres are useful anywhere, but each state builds its tracks differently. Check your own RTO's layout first.</p>
+          <button data-id="cars" class="primary">Start driving</button>
+        </section>
+        <footer>
+          <p>DriveLab is unofficial and not affiliated with any RTO, Hyundai or Honda. Car names are used only to describe the vehicles. Always follow your instructor and your RTO's directions.</p>
+          <p><a href="/guide/">RTO test track guide</a> <a href="https://github.com/sofiyandev56-spec/gujarat-driving-lab">Source code</a></p>
+        </footer>
+      </div>
+    </div>
   </body>
 </html>

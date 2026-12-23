@@ -1,6 +1,6 @@
 # Gujarat Driving Lab · Gandhinagar GJ‑18
 
-Unofficial four-wheeler practice for desktop browsers. No affiliation with an RTO or vehicle manufacturer. [Launch the simulator](https://gujarat-driving-lab.vercel.app/)
+Unofficial four-wheeler practice for phones, tablets and computers. No affiliation with an RTO or vehicle manufacturer. [Launch the simulator](https://gujarat-driving-lab.vercel.app/)
 
 ## Verification scope
 
@@ -19,9 +19,19 @@ Indexed spline segments with 21 footprint samples. Tests for lateral contact, el
 Camera transforms follow one shared pose. Section starts, grade stop, parking hold, reset, unsafe shifts and final gate tested. Practice uses isolated sections. Full assessment links gates in diagram order.
 [CMVR Rule 15, Ministry chapter II](https://morth.gov.in/sites/default/files/CMVR-chapter2_0.pdf#page=8) verifies national competencies for hill starts without rollback, signalling and controlled reversing. Gujarat ADTT local grading, limits, sequence and test tolerances unverified. All gates, 0.6 s holds, 30 cm rollback allowance, 10 degree parking tolerance and immediate boundary failure are simulator choices. Signals logged for review only. No official result.
 
+## Pages, search and hosting
+
+index.html holds the home page text so search engines and browsers without WebGL can read it. src/boot.js then loads the simulator. guide/index.html is the test track guide. Links such as `/#reverse-s` open one exercise directly.
+
+vite.config.js draws the track map from src/course.js and writes robots.txt and sitemap.xml. If the site moves to its own domain, change `site` there. Every canonical link, share image and sitemap entry follows it. vercel.json sets caching and clean addresses.
+
+Phones and tablets get an on-screen wheel, pedals, gear selector and latching handbrake (src/touch.js). Run `npm run touch` against the production preview to check multi-touch driving, the Back button, non-Latin keyboards and the page shown without WebGL.
+
+The hill stop accepts either the front bumper at the yellow stripe or the rear axle over the marker. Driving past it without stopping ends the run.
+
 ## Run locally
 
-Use a current Node release compatible with Vite 7 (tested with Node 25), npm, and a desktop browser with WebGL 2. Run `npm ci`, then `npm run dev`. Open the localhost URL Vite prints. Use `npm run build` to create the static dist directory. No server database or keys required.
+Use a current Node release compatible with Vite 7 (tested with Node 25), npm, and a browser with WebGL 2. Run `npm ci`, then `npm run dev`. Open the localhost URL Vite prints. Use `npm run build` to create the static dist directory. No server database or keys required.
 
 ![Vehicle at the entry](home.jpg)
 
@@ -60,7 +70,7 @@ Select **R** while stopped. The Creta and City switch the dashboard from route m
 
 Run `npm run cockpit` alongside the local server to check all exam starts, switching, restarts, reverse selection, mouse and keyboard look controls, braking and steering. Set TEST_URL to test a hosted deployment.
 
-The daylight sky uses [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, licensed CC0. Visual models are custom approximations. Parking guides don't detect obstacles or predict front bumper swing.
+The daylight sky uses [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, licensed CC0. sky.webp is that panorama with the scene exposure already applied, which cut the download from 5.4 MB to 80 KB. Visual models are custom approximations. Parking guides don't detect obstacles or predict front bumper swing.
 
 ### Cabin calibration and controls
 

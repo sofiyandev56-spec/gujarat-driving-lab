@@ -18,7 +18,7 @@ export function viewControl(surface) {
       e.button !== 0 ||
       !surface.matches('.drive[data-view="seat"]') ||
       surface.dataset.adjust ||
-      e.target.closest("button")
+      e.target.closest("button, .touch")
     )
       return;
     drag = { x: e.clientX, y: e.clientY, id: e.pointerId, az: yaw, el: pitch };

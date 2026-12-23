@@ -1,8 +1,7 @@
 import { createPanorama } from "./panorama.js";
 import { driverEye } from "./vision.js";
 import { createCockpit } from "./interiors.js";
-import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
-import skyUrl from "./sky.hdr?url";
+import skyUrl from "./sky.webp?url";
 import { rearFeed, pathPoint } from "./vision.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as T from "three";
@@ -28,10 +27,11 @@ scene.add(new T.HemisphereLight(0xfffaff, 0xc3baa9, 1.65));
 let sun = new T.DirectionalLight(0xffefd1, 2.1);
 sun.position.set(-45, 60, -30);
 scene.add(sun);
-new HDRLoader().load(skyUrl, (t) => {
+// sky.webp is the original HDR panorama with its 0.53 exposure already applied.
+new T.TextureLoader().load(skyUrl, (t) => {
   t.mapping = T.EquirectangularReflectionMapping;
+  t.colorSpace = T.SRGBColorSpace;
   scene.background = t;
-  scene.backgroundIntensity = 0.53;
   scene.backgroundRotation.y = 1.81;
   window.dispatchEvent(new Event("resize"));
 });
@@ -95,8 +95,10 @@ function rand() {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 }
-let road = texture(3840, 2160, (c) => {
-  c.scale(2, 2);
+// Phones get the ground texture at half size to save memory and start-up time.
+const detail = matchMedia("(pointer: coarse)").matches ? 1 : 2;
+let road = texture(1920 * detail, 1080 * detail, (c) => {
+  c.scale(detail, detail);
   c.translate(160, 105);
   c.fillStyle = "#82994a";
   c.fillRect(-160, -105, 1920, 1080);
@@ -165,7 +167,7 @@ let road = texture(3840, 2160, (c) => {
     c.lineTo(x + 10, 152);
     c.stroke();
   }
-  let data = c.getImageData(0, 0, 3840, 2160),
+  let data = c.getImageData(0, 0, 1920 * detail, 1080 * detail),
     d = data.data;
   for (let i = 0; i < d.length; i += 4) {
     let v = 28 * (rand() - 0.5);
@@ -1294,6 +1296,12 @@ function reversing(p, point, g) {
   overlays.visible = false;
 }
 let reflectedPose = "";
+// Mobile browsers drop the GPU context in the background. Redraw what is cached.
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  renderer.shadowMap.needsUpdate = true;
+  reflectedPose = "";
+  window.dispatchEvent(new Event("resize"));
+});
 function cockpit(p, point, g) {
   interior.position.copy(point(0, p.c.h - 0.31, 1));
   interior.quaternion.copy(g.quaternion);
