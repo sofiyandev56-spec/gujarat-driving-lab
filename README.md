@@ -1,6 +1,6 @@
 # Gujarat Driving Lab · Gandhinagar GJ‑18
 
-Unofficial four-wheeler practice for desktop browsers. No affiliation with an RTO or vehicle manufacturer. [Launch the simulator](https://sofiyandev56-spec.github.io/gujarat-driving-lab/)
+Unofficial four-wheeler practice for desktop browsers. No affiliation with an RTO or vehicle manufacturer. [Launch the simulator](https://gujarat-driving-lab.vercel.app/)
 
 ## Verification scope
 
@@ -49,3 +49,15 @@ Choose Start driving, select an automatic and choose Practice or Exam. The first
 ### Limitations before release
 
 Original parametric bodywork with independent roof profiles, wheel arches, lighting and trim. Cabins share a right-hand-drive base with vehicle-specific vents, displays and materials. These are visual approximations, not scanned manufacturer assets. Simplified longitudinal forces and pitch, no independent wheel loads, transmission creep, suspension travel, damage, environmental reflections or separate obstacle contacts. Kerb impacts end a run. Mirrors use additional renders. No laptop frame-rate benchmark. The horn is bundled audio generated with Sound. Chrome checks the playback event. Road dimensions and test rules require local validation. A scripted pass establishes reachability, not real-world equivalence. 
+
+## Driver visibility
+
+![Creta reversing camera](reverse.jpg)
+
+Every exam starts and restarts from the right-hand driver's seat. C toggles the camera afterwards. Hold **Z** to check the left windows, **X** for the right or **B** to look out through the rear windscreen. Drag anywhere outside the buttons to look around freely. Release to face forward.
+
+Select **R** while stopped. The Creta and City switch the dashboard from route map to a mirrored live bumper camera. Its coloured guides follow the steering angle and estimated rear wheel tracks on level ground. The Grand i10 keeps the route map. All three have side mirrors and an interior rear-view mirror. Stop and press **F** to return to Drive.
+
+Run `npm run cockpit` alongside the local server to check all exam starts, switching, restarts, reverse selection, mouse and keyboard look controls, braking and steering. Set TEST_URL to test a hosted deployment.
+
+The daylight sky uses [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) from Poly Haven, licensed CC0. Visual models are custom approximations. Parking guides don't detect obstacles or predict front bumper swing.

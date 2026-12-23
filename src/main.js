@@ -1,3 +1,4 @@
+import { initialCamera, viewControl, rearFeed } from "./vision.js";
 import clip from "./horn.wav";
 const horn = new Audio(clip);
 document.body.append(horn);
@@ -68,7 +69,11 @@ const map =
     .join("") +
   '<circle id="goal" r="52" fill="#ffc52a"/><circle id="pin" r="43" stroke="white" stroke-width="14" fill="#1872fc"/></svg>';
 const key = (i) => "drive:" + car.name + i;
+const gaze = viewControl(main);
 function screen(name) {
+  gaze.reset();
+  delete main.dataset.view;
+  delete main.dataset.reverse;
   page = name;
   k = {};
   dirty = true;
@@ -98,7 +103,7 @@ function screen(name) {
       btn("pause", "Ⅱ &nbsp; Esc") +
       '</nav><div id="meter"></div>' +
       map +
-      '<div class="keys">W / S &nbsp; Pedals　 A / D &nbsp; Steer　 R / F &nbsp; Reverse / Drive　 Space &nbsp; Hold</div>';
+      '<div class="keys">W / S &nbsp; Pedals　 A / D &nbsp; Steer　 R / F &nbsp; Reverse / Drive　 Space &nbsp; Hold</div><div class="lookhelp">Drag to look　 Z / X　Sides　 B　Rear</div>';
     return;
   }
   if (name === "cars") {
@@ -170,7 +175,7 @@ function screen(name) {
     parent = back;
     title = "Driving guide";
     body =
-      "<p>Follow the gold marker and the blue vehicle dot on the map. Stop uphill, reverse into the bay, drive the eight and back through the S before exiting.</p><p>W / ↑　Accelerate　 S / ↓　Brake<br>A / D or ← / →　Steer<br>P / R / N / F　Park / Reverse / Neutral / Drive<br>Space　Hold handbrake<br>Q / E　Toggle left / right indicator<br>H　Horn　 C　Camera　 Esc　Pause</p><p>Stop to shift. Touching the kerb or rolling back over 30 cm ends the run.</p>";
+      "<p>Follow the gold marker and the blue vehicle dot on the map. Stop uphill, reverse into the bay, drive the eight and back through the S before exiting.</p><p>W / ↑　Accelerate　 S / ↓　Brake<br>A / D or ← / →　Steer<br>P / R / N / F　Park / Reverse / Neutral / Drive<br>Space　Hold handbrake<br>Q / E　Toggle left / right indicator<br>H　Horn　 C　Camera　 Esc　Pause<br>Hold Z / X for left / right, B for rear or drag to look around. Release to face forward.</p><p>Exams start in the cockpit. R activates the Creta and City reversing display. Use the mirrors and rear glass in the Grand i10.</p><p>Stop to shift. Touching the kerb or rolling back over 30 cm ends the run.</p>";
   }
   if (name === "settings") {
     parent = back;
@@ -254,6 +259,7 @@ function screen(name) {
     "</section>";
 }
 function run() {
+  camera = initialCamera(practice, camera);
   r = start(car, practice, index);
   screen("drive");
 }
@@ -370,7 +376,20 @@ function frame(now) {
     p[b] = prev[b] + ((p[b] - prev[b]) * acc) / dt;
   let t = target(r);
   goal(t);
-  render(p, camera);
+  if (main.dataset.view !== camera) {
+    gaze.reset();
+    main.dataset.view = camera;
+  }
+  const looking = gaze.read(k);
+  main.dataset.reverse =
+    camera === "seat" && rearFeed(p.c, p.gear) ? "on" : "off";
+  main.dataset.look =
+    Math.abs(looking.yaw) > 2.4
+      ? "rear"
+      : Math.abs(looking.yaw) > 0.6
+        ? "side"
+        : "front";
+  render(p, camera, looking);
   let set = (sel, value) => {
     let el = document.querySelector(sel);
     if (el.textContent !== value) el.textContent = value;

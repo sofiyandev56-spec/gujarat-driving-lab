@@ -6,7 +6,8 @@
     "test": "node --test",
     "dev": "vite",
     "build": "vite build --base=./",
-    "smoke": "node smoke.js"
+    "smoke": "node smoke.js",
+    "cockpit": "node cockpit-check.js"
   },
   "dependencies": {
     "playwright-core": "^1.66.1",

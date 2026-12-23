@@ -224,3 +224,47 @@ aside {
   white-space: nowrap;
   font-size: 1vw;
 }
+.lookhelp,
+.drive[data-view="seat"] .keys,
+.drive[data-view="seat"][data-look="front"] #meter {
+  display: none;
+}
+.drive[data-view="seat"] {
+  cursor: grab;
+  user-select: none;
+}
+.drive[data-view="seat"]:active {
+  cursor: grabbing;
+}
+.drive[data-view="seat"] .lookhelp {
+  display: block;
+  bottom: 1.4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 500 clamp(11px, 0.95vw, 16px) Arial;
+  padding: 9px 16px;
+  background: #08101bc2;
+  color: #edf4ff;
+  white-space: nowrap;
+}
+.drive[data-view="seat"] aside {
+  left: 1.3vw;
+  top: 1.6vh;
+  font-size: 14px;
+  padding: 12px 16px;
+  max-width: 26vw;
+}
+.drive[data-view="seat"] nav {
+  right: 1.3vw;
+  top: 1.6vh;
+}
+.drive[data-view="seat"] .map {
+  width: 14vw;
+  bottom: 2vh;
+  right: 1.3vw;
+  padding: 9px;
+}
+.drive[data-view="seat"][data-look="side"] .map,
+.drive[data-view="seat"][data-look="rear"] .map {
+  display: none;
+}
